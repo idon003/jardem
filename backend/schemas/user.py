@@ -11,12 +11,16 @@ from backend.schemas.validators import (
 )
 
 
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
 class UserCreate(BaseModel):
     phone_number: str = Field(min_length=9, max_length=32)
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=8, max_length=128)
-
 
     @field_validator("phone_number")
     @classmethod
@@ -85,3 +89,13 @@ class UserResponse(ORMReadSchema):
     last_name: str
     is_active: bool
     created_at: datetime
+
+
+class UserLogin(BaseModel):
+    phone_number: str = Field(min_length=9, max_length=32)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone(cls, value: str) -> str:
+        return validate_phone_number(value)
