@@ -116,4 +116,7 @@ def downgrade() -> None:
     op.drop_table('users')
     op.drop_table('cities')
     op.drop_table('categories')
+    # Dropping the tables keeps the enum types, which would break a re-upgrade.
+    sa.Enum(name='offerstatus').drop(op.get_bind())
+    sa.Enum(name='requeststatus').drop(op.get_bind())
     # ### end Alembic commands ###
