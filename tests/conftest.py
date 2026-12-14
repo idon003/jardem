@@ -110,3 +110,50 @@ async def catalog(client, make_user):
         "category_id": category.json()["id"],
         "city_id": city.json()["id"],
     }
+
+
+def request_body(catalog) -> dict:
+    return {
+        "category_id": catalog["category_id"],
+        "city_id": catalog["city_id"],
+        "title": "Clean the flat",
+        "description": "Two rooms",
+        "budget": "15000.00",
+    }
+
+
+@pytest_asyncio.fixture
+async def make_request(client, catalog):
+    async def _make_request(headers) -> str:
+        response = await client.post(
+            "/requests", headers=headers, json=request_body(catalog)
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    return _make_request
+
+
+@pytest_asyncio.fixture
+async def make_provider(client, make_user):
+    async def _make_provider() -> dict[str, str]:
+        headers = await make_user()
+        response = await client.post("/providers", headers=headers, json={})
+        assert response.status_code == 201, response.text
+        return headers
+
+    return _make_provider
+
+
+@pytest_asyncio.fixture
+async def make_offer(client):
+    async def _make_offer(headers, request_id: str, price: str = "12000.00") -> str:
+        response = await client.post(
+            f"/requests/{request_id}/offers",
+            headers=headers,
+            json={"proposed_price": price},
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    return _make_offer

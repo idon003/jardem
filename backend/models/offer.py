@@ -3,7 +3,18 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Enum as SQLEnum, ForeignKey, Numeric, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum as SQLEnum,
+    ForeignKey,
+    Index,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +32,15 @@ class Offer(Base):
     __table_args__ = (
         CheckConstraint(
             "proposed_price > 0", name="check_proposed_price_non_negative"
+        ),
+        UniqueConstraint(
+            "request_id", "provider_id", name="uq_offers_request_provider"
+        ),
+        Index(
+            "uq_offers_one_accepted_per_request",
+            "request_id",
+            unique=True,
+            postgresql_where=text("status = 'accepted'"),
         ),
     )
 
