@@ -1,6 +1,8 @@
 import asyncio
+import os
 from logging.config import fileConfig
 
+from dotenv import load_dotenv
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
@@ -12,11 +14,19 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
+load_dotenv()
+
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    raise RuntimeError("DATABASE_URL is not set")
+
+# "%" has a special meaning in the ini parser, so it is escaped.
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+
 from backend.database.base import Base
 import backend.models
 
 target_metadata = Base.metadata
-print(Base.metadata.tables.keys())
 
 def run_migrations_offline() -> None:
     url = config.get_main_option("sqlalchemy.url")

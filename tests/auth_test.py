@@ -19,16 +19,16 @@ async def test_register_user(client):
 
 @pytest.mark.asyncio
 async def test_register_user_duplicate(client):
-    response = await client.post(
-        "/register",
-        json={
-            "phone_number": "+77771234510",
-            "first_name": "Test",
-            "last_name": "User",
-            "password": "StrongPass123",
-        },
-    )
+    user = {
+        "phone_number": "+77771234510",
+        "first_name": "Test",
+        "last_name": "User",
+        "password": "StrongPass123",
+    }
+    first = await client.post("/register", json=user)
+    response = await client.post("/register", json=user)
 
+    assert first.status_code == 201
     assert response.status_code == 409
 
 @pytest.mark.asyncio

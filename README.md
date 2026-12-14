@@ -196,6 +196,16 @@ python -m uvicorn backend.main:app --reload
 - API: `http://127.0.0.1:8000`
 - Swagger UI: `http://127.0.0.1:8000/docs`
 
+## Тестирование
+
+```bash
+pip install -r requirements-dev.txt
+docker compose up -d db
+python -m pytest
+```
+
+Тесты используют отдельную базу с суффиксом `_test` (по умолчанию `jardem_test`). Она создаётся автоматически, а таблицы очищаются перед каждым тестом. Другую базу можно указать через `TEST_DATABASE_URL`.
+
 ## Roadmap
 
 - [x] Инициализация проекта.

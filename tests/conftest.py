@@ -1,7 +1,67 @@
-import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
+import os
+import subprocess
+import sys
+from pathlib import Path
 
-from backend.main import app
+import pytest_asyncio
+from dotenv import load_dotenv
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import make_url, text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+load_dotenv()
+
+
+def _test_database_url() -> str:
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        dev_url = make_url(os.environ["DATABASE_URL"])
+        url = dev_url.set(database=f"{dev_url.database}_test").render_as_string(
+            hide_password=False
+        )
+    # Tables are truncated between tests, so never run against a real database.
+    if not make_url(url).database.endswith("_test"):
+        raise RuntimeError("Test database name must end with _test")
+    return url
+
+
+# Must happen before the app is imported: the engine is created on import.
+os.environ["DATABASE_URL"] = _test_database_url()
+
+from backend.database.base import Base  # noqa: E402
+from backend.database.database import engine  # noqa: E402
+from backend.main import app  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def prepare_database():
+    url = make_url(os.environ["DATABASE_URL"])
+    admin_engine = create_async_engine(
+        url.set(database="postgres"), isolation_level="AUTOCOMMIT"
+    )
+    async with admin_engine.connect() as connection:
+        exists = await connection.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"),
+            {"name": url.database},
+        )
+        if not exists:
+            await connection.execute(text(f'CREATE DATABASE "{url.database}"'))
+    await admin_engine.dispose()
+
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, check=True
+    )
+    yield
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def clean_tables(prepare_database):
+    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    async with engine.begin() as connection:
+        await connection.execute(text(f"TRUNCATE {tables} CASCADE"))
 
 
 @pytest_asyncio.fixture
