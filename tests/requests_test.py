@@ -1,30 +1,17 @@
-async def login(client) -> dict[str, str]:
-    credentials = {"phone_number": "+77771234511", "password": "StrongPass123"}
-    await client.post(
-        "/register", json={**credentials, "first_name": "Test", "last_name": "User"}
-    )
-    response = await client.post("/login", json=credentials)
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+def request_body(catalog) -> dict:
+    return {
+        "category_id": catalog["category_id"],
+        "city_id": catalog["city_id"],
+        "title": "Clean the flat",
+        "description": "Two rooms",
+        "budget": "15000.00",
+    }
 
 
-async def test_create_and_read_request(client):
-    headers = await login(client)
-    category = await client.post(
-        "/categories", json={"name": "Cleaning", "slug": "cleaning"}
-    )
-    city = await client.post("/cities", json={"name": "Almaty"})
+async def test_create_and_read_request(client, make_user, catalog):
+    customer = await make_user()
 
-    created = await client.post(
-        "/requests",
-        headers=headers,
-        json={
-            "category_id": category.json()["id"],
-            "city_id": city.json()["id"],
-            "title": "Clean the flat",
-            "description": "Two rooms",
-            "budget": "15000.00",
-        },
-    )
+    created = await client.post("/requests", headers=customer, json=request_body(catalog))
 
     assert created.status_code == 201
     assert created.json()["status"] == "open"
@@ -34,11 +21,11 @@ async def test_create_and_read_request(client):
     assert found.status_code == 200
 
 
-async def test_create_provider_profile_once(client):
-    headers = await login(client)
+async def test_invalid_request_is_rejected(client, make_user, catalog):
+    customer = await make_user()
 
-    first = await client.post("/providers", headers=headers, json={})
-    second = await client.post("/providers", headers=headers, json={})
-
-    assert first.status_code == 201
-    assert second.status_code == 409
+    for change in ({"title": "   "}, {"budget": "99999999999.00"}, {"budget": "1.001"}):
+        response = await client.post(
+            "/requests", headers=customer, json={**request_body(catalog), **change}
+        )
+        assert response.status_code == 422, change

@@ -4,14 +4,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from backend.schemas.base import ORMReadSchema
+from backend.schemas.base import ORMReadSchema, PatchSchema
 
 
 class ProviderCreate(BaseModel):
     description: str | None = Field(default=None, max_length=500)
 
 
-class ProviderUpdate(BaseModel):
+class ProviderUpdate(PatchSchema):
+    nullable_fields = frozenset({"description"})
+
     description: str | None = Field(default=None, max_length=500)
 
 

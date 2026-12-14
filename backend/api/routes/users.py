@@ -1,10 +1,9 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth import get_current_user
 from backend.api.dependencies import get_session
-from backend.exceptions.user import UserAlreadyExistsError
 from backend.models.user import User
 from backend.schemas.user import UserResponse, UserUpdate
 from backend.services.user import update_user
@@ -25,7 +24,4 @@ async def update_me(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
-    try:
-        return await update_user(current_user, user_data, session)
-    except UserAlreadyExistsError as e:
-        raise HTTPException(status_code=409, detail=str(e))
+    return await update_user(current_user, user_data, session)

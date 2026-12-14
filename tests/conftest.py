@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest_asyncio
 from dotenv import load_dotenv
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import make_url, text
+from sqlalchemy import make_url, text, update
 from sqlalchemy.ext.asyncio import create_async_engine
 
 load_dotenv()
@@ -31,6 +31,7 @@ os.environ["DATABASE_URL"] = _test_database_url()
 from backend.database.base import Base  # noqa: E402
 from backend.database.database import engine  # noqa: E402
 from backend.main import app  # noqa: E402
+from backend.models.user import User  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -70,3 +71,42 @@ async def client():
 
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
+
+
+@pytest_asyncio.fixture
+async def make_user(client):
+    """Register a user, log in and return the Authorization headers."""
+    counter = iter(range(10, 100))
+
+    async def _make_user(admin: bool = False) -> dict[str, str]:
+        phone = f"+777712345{next(counter)}"
+        credentials = {"phone_number": phone, "password": "StrongPass123"}
+        registered = await client.post(
+            "/register",
+            json={**credentials, "first_name": "Test", "last_name": "User"},
+        )
+        assert registered.status_code == 201, registered.text
+        if admin:
+            async with engine.begin() as connection:
+                await connection.execute(
+                    update(User).where(User.phone_number == phone).values(is_admin=True)
+                )
+        login = await client.post("/login", json=credentials)
+        return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    return _make_user
+
+
+@pytest_asyncio.fixture
+async def catalog(client, make_user):
+    """One active category and city."""
+    admin = await make_user(admin=True)
+    category = await client.post(
+        "/categories", headers=admin, json={"name": "Cleaning", "slug": "cleaning"}
+    )
+    city = await client.post("/cities", headers=admin, json={"name": "Almaty"})
+    return {
+        "admin": admin,
+        "category_id": category.json()["id"],
+        "city_id": city.json()["id"],
+    }

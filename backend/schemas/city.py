@@ -1,17 +1,17 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
-from backend.schemas.base import ORMReadSchema
+from backend.schemas.base import Name, ORMReadSchema, PatchSchema
 
 
 class CityCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
+    name: Name
 
 
-class CityUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=100)
+class CityUpdate(PatchSchema):
+    name: Name | None = None
     is_active: bool | None = None
 
 

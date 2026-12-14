@@ -1,19 +1,22 @@
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 
-from backend.schemas.base import ORMReadSchema
+from backend.schemas.base import Name, ORMReadSchema, PatchSchema
+
+Slug = Annotated[str, StringConstraints(max_length=100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 
 
 class CategoryCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    slug: str = Field(min_length=1, max_length=100)
+    name: Name
+    slug: Slug
 
 
-class CategoryUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=100)
-    slug: str | None = Field(default=None, min_length=1, max_length=100)
+class CategoryUpdate(PatchSchema):
+    name: Name | None = None
+    slug: Slug | None = None
     is_active: bool | None = None
 
 

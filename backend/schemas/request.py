@@ -2,29 +2,35 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from backend.models.request import RequestStatus
-from backend.schemas.base import ORMReadSchema
+from backend.schemas.base import (
+    Budget,
+    LongText,
+    ORMReadSchema,
+    PatchSchema,
+    Title,
+)
 
 
 class ServiceRequestCreate(BaseModel):
     category_id: UUID
     city_id: UUID
 
-    title: str = Field(min_length=1, max_length=150)
-    description: str = Field(min_length=1)
+    title: Title
+    description: LongText
 
-    budget: Decimal = Field(ge=0)
+    budget: Budget
 
 
-class ServiceRequestUpdate(BaseModel):
+class ServiceRequestUpdate(PatchSchema):
     category_id: UUID | None = None
     city_id: UUID | None = None
 
-    title: str | None = Field(default=None, min_length=1, max_length=150)
-    description: str | None = Field(default=None, min_length=1)
-    budget: Decimal | None = Field(default=None, ge=0)
+    title: Title | None = None
+    description: LongText | None = None
+    budget: Budget | None = None
 
 
 class ServiceRequestResponse(ORMReadSchema):
